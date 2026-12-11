@@ -114,7 +114,7 @@ and `www` as a CNAME. It is idempotent.
 
 ## 7. Web server and TLS profiles
 
-`shared/web/render.sh` writes the visit card (`index.html.tpl`, shows the owner from `lab.env` and the TLS parameters negotiated for
+`shared/web/render.sh` writes the visit card (`index.html.tpl`, shows the network plan and the TLS parameters negotiated for
 the visitor, via nginx SSI) and `nginx.conf` for one of three profiles:
 
 | Profile | Protocols | Key exchange | Certificate |

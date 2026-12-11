@@ -46,11 +46,7 @@ html_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/
 sed_escape()  { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
 
 mkdir -p "$SITE_DIR" "$TLS_DIR"
-owner_initial="$(printf '%s' "$LAB_OWNER_NAME" | cut -c1 | tr '[:lower:]' '[:upper:]')"
 sed -e "s|@LAB_NAME@|$(sed_escape "$(html_escape "$LAB_NAME")")|g" \
-    -e "s|@OWNER_NAME@|$(sed_escape "$(html_escape "$LAB_OWNER_NAME")")|g" \
-    -e "s|@OWNER_INITIAL@|$(sed_escape "$(html_escape "$owner_initial")")|g" \
-    -e "s|@OWNER_URL@|$(sed_escape "$(html_escape "$LAB_OWNER_URL")")|g" \
     -e "s|@DOMAIN@|$(sed_escape "$(html_escape "$LAB_DOMAIN")")|g" \
     -e "s|@TLS_PROFILE@|$profile|g" \
     /shared/web/index.html.tpl > "$SITE_DIR/index.html"

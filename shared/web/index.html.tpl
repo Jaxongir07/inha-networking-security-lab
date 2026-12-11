@@ -12,8 +12,6 @@
   .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:28px; box-shadow:0 6px 24px rgba(15,27,45,.06); }
   h1 { margin:0 0 4px; font-size:1.55rem; letter-spacing:-.01em; }
   .sub { margin:0 0 18px; color:var(--muted); }
-  .who { display:flex; gap:12px; align-items:center; padding:14px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
-  .avatar { width:44px; height:44px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:700; }
   a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
   h2 { font-size:1rem; margin:24px 0 8px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
   table { width:100%; border-collapse:collapse; font-size:.92rem; }
@@ -30,11 +28,6 @@
 <div class="card">
   <h1>@LAB_NAME@</h1>
   <p class="sub">A reproducible Kathara laboratory for network administration and security.</p>
-
-  <div class="who">
-    <div class="avatar">@OWNER_INITIAL@</div>
-    <div><strong>@OWNER_NAME@</strong><br><a href="@OWNER_URL@">@OWNER_URL@</a></div>
-  </div>
 
   <h2>Connection</h2>
   <table>
