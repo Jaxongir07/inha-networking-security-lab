@@ -1,0 +1,5 @@
+#!/bin/bash
+# nacclient: IEEE 802.1X endpoint (wpa_supplicant, wired driver).
+# Authenticates to the switch port, then requests an address from the VLAN40
+# DHCP server on the firewall (10.34.40.1, pool .100-.200).
+/shared/nac/nac-auth.sh start

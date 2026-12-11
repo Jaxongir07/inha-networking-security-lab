@@ -1,0 +1,5 @@
+# Lab scripts run inside Linux containers: keep LF line endings even when the
+# repository is checked out from Windows.
+* text=auto eol=lf
+*.sh text eol=lf
+*.startup text eol=lf

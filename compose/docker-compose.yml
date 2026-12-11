@@ -1,0 +1,76 @@
+# SQL backend and web consoles for the lab. These run on the Docker HOST, next to
+# Kathara, not inside it: the radius node reaches MariaDB through its "bridged"
+# interface at the Docker bridge gateway (172.17.0.1 on a stock install).
+#
+#   scripts/db-up.sh                  MariaDB + phpMyAdmin
+#   scripts/db-up.sh --daloradius     ... plus the daloRADIUS web UI
+#
+# Secrets come from ../shared/secrets (created by scripts/init-secrets.sh).
+name: kathara-radius-db
+
+services:
+  db:
+    image: mariadb:11.4
+    container_name: kathara-radius-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MARIADB_DATABASE: radius
+      NAC_USER: ${NAC_USER:-nacuser}      # must match NAC_USER in shared/lab.env
+    secrets: [db_root_password, db_password, db_admin_password, nac_user_password]
+    # Published on the Docker bridge gateway only, so lab containers can reach it
+    # but other machines on the host's network cannot. Override DB_BIND if your
+    # docker0 address differs.
+    ports:
+      - "${DB_BIND:-172.17.0.1}:3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: kathara-phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+    ports:
+      - "127.0.0.1:8083:80"
+
+  daloradius:
+    profiles: ["daloradius"]
+    image: lirantal/daloradius:latest
+    container_name: kathara-daloradius
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: radius
+      MYSQL_USER: radadmin
+      MYSQL_PASSWORD_FILE: /run/secrets/db_admin_password
+    secrets: [db_admin_password]
+    ports:
+      - "127.0.0.1:8084:80"
+
+volumes:
+  db-data:
+
+secrets:
+  db_root_password:
+    file: ../shared/secrets/db-root-password
+  db_password:
+    file: ../shared/secrets/db-password
+  db_admin_password:
+    file: ../shared/secrets/db-admin-password
+  nac_user_password:
+    file: ../shared/secrets/nac-user-password

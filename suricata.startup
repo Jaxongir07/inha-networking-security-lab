@@ -1,0 +1,4 @@
+#!/bin/bash
+# suricata: transparent inline IPS between the switch trunk (eth0) and the firewall (eth1).
+# Both interfaces carry the tagged VLAN10/20/30/40 trunk and have no IP address.
+/shared/suricata/init.sh

@@ -1,0 +1,3 @@
+#!/bin/bash
+# radius: FreeRADIUS with SQL backend (MariaDB on the Docker host).
+/shared/radius/init.sh

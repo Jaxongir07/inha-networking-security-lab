@@ -1,0 +1,6 @@
+# Generated secrets, private keys and runtime logs must never be committed.
+shared/secrets/
+shared/pki/
+shared/logs/
+compose/.env
+*.log

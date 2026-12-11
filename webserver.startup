@@ -1,0 +1,8 @@
+#!/bin/bash
+# webserver: nginx on VLAN10 (HTTP + HTTPS), address 10.34.10.2
+. /shared/lab.env
+ip link set eth0 up
+ip addr replace "$IP_WEB/24" dev eth0
+ip route replace default via "$GW_SRV"
+printf 'search %s\nnameserver %s\n' "$LAB_DOMAIN" "$IP_DNS" > /etc/resolv.conf
+/shared/web/render.sh

@@ -1,0 +1,11 @@
+#!/bin/bash
+# switch: Open vSwitch VLAN switch with an IEEE 802.1X controlled port.
+#
+#   eth0  trunk (VLANs 10,20,30,40)  -> suricata (inline IPS) -> firewall
+#   eth1  access VLAN10              -> webserver
+#   eth2  access VLAN10              -> dns
+#   eth3  access VLAN20              -> usermachine
+#   eth4  access VLAN30              -> kali
+#   eth5  802.1X controlled port     -> nacclient (VLAN40 once authorised)
+#   eth6  10.34.50.1/24              -> radius (RADIUS link, not part of the bridge)
+/shared/switch/init.sh

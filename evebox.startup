@@ -1,0 +1,3 @@
+#!/bin/bash
+# evebox: web UI for Suricata alerts (reads eve.json from the shared directory).
+/shared/evebox/init.sh

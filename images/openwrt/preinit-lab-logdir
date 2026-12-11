@@ -1,0 +1,3 @@
+# Sourced by /etc/preinit (procd) right after procd has mounted tmpfs on /tmp.
+# Kathara's startup wrapper needs /var/log (= /tmp/log) to exist.
+mkdir -p /tmp/log /tmp/lock /tmp/run /tmp/state
