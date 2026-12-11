@@ -1,9 +1,11 @@
 #!/bin/sh
-# Runs once, when the MariaDB data volume is first initialised (and can be run
-# again by scripts/db-seed-user.sh). Creates the database accounts and the
-# 802.1X test user. Passwords are read from the mounted secret files and are
-# passed to the client through the environment / standard input, never as
-# command-line arguments.
+# Creates the database accounts and the 802.1X test user. Idempotent: safe to run again.
+# scripts/db-up.sh and scripts/db-seed-user.sh run it with `docker exec`, i.e. as root.
+# It is deliberately not a hook in /docker-entrypoint-initdb.d: the official image runs
+# those hooks as the unprivileged "mysql" user, which cannot read the secret files
+# (mode 600, owned by the host user), so the accounts would silently not be created.
+# Passwords are read from the mounted secret files and are passed to the client through
+# the environment / standard input, never as command-line arguments.
 set -eu
 
 pw_radius="$(cat /run/secrets/db_password)"

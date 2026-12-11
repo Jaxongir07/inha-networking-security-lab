@@ -16,7 +16,7 @@ A Linux sandbox, not the course machine (Windows 11 + WSL2 Ubuntu).
 | In that image | Open vSwitch 3.7.1, hostapd and wpa_supplicant 2.11, FreeRADIUS 3.2.8, Suricata 8.0.3, nginx 1.28.3, OpenSSL 3.5.5, EveBox 0.32.0 |
 | OpenWrt | 25.12.6 (`openwrt/rootfs:x86-64-25.12.6`), nftables 1.1.6 |
 | DNS | Technitium 15.6.2 (Ubuntu 24.04 based official image) |
-| SQL | MariaDB 11.8.6 from the Ubuntu archive in a container at `172.17.0.1:3306` (stand-in for `mariadb:11.4`) |
+| SQL | official `mariadb:11.4` (11.4.14) and `phpmyadmin:5.2` from Docker Hub, started with `scripts/db-up.sh`, MariaDB at `172.17.0.1:3306` (earlier tests used MariaDB 11.8.6 from the Ubuntu archive as a stand-in) |
 | Kernel features missing | 802.1Q VLAN interfaces, Open vSwitch kernel module, dummy interfaces, IPv6 |
 
 ## What passed
@@ -25,7 +25,9 @@ A Linux sandbox, not the course machine (Windows 11 + WSL2 Ubuntu).
 |------|--------------------|--------|
 | Static checks | `shellcheck -x` on all shell scripts (`-s sh` for the POSIX ones); `docker compose config` on the compose file | clean / valid |
 | Secrets | `scripts/init-secrets.sh`: all secrets, lab CA, `radius` and `webserver` certificates, SAN and key usage; second run keeps files; git ignores them | OK |
-| SQL | schema and `20-users.sh`: tables created, `radius` account is `SELECT`-only (an `INSERT` is denied), test user seeded, re-seeding is idempotent | OK on MariaDB 11.8.6 |
+| SQL | schema and `seed-users.sh`: tables created, `radius` account is `SELECT`-only (an `INSERT` fails with error 1142), `radadmin` has all privileges on `radius`, test user seeded, running `scripts/db-up.sh` again is idempotent | OK on the official `mariadb:11.4` image |
+| Fresh clone of the published repository | `check-prereqs.sh`, `init-secrets.sh`, `build-images.sh` (node on the Ubuntu base), `db-up.sh`, `kathara lstart --noterminals`, `verify-lab.sh` with the stand-in router | 34 passed; the 2 failures are the stand-in router (no zone policy, no published port 8080) |
+| Suricata 7 | `suricata -T` with the lab config and rules on Suricata 7.0.17 (the series Debian 13 ships; the lab was developed on 8.0): 5 rules loaded, 0 failed | OK |
 | RADIUS and 802.1X | EAP-MD5 accepted; EAP-TTLS/PAP accepted (certificate checked against the lab CA); wrong password rejected and the port stays closed; supplicant/server method mismatch rejected; RADIUS started 25 s after the client still ends authorized | OK |
 | Switch gating | per-MAC OpenFlow permit appears on authorization and disappears on logoff; the closed port receives no broadcasts, the open one does; logoff/logon cycle repeated | OK |
 | DHCP | the real OpenWrt dnsmasq leased `10.34.40.x` with gateway `10.34.40.1`, DNS `10.34.10.53`, domain `kathara.lab`, 3600 s | OK |
@@ -53,13 +55,19 @@ internet; web server to the internet (only the DNS server may leave); usr and na
    node, its DHCP and its policy were tested separately in a smaller lab in which each VLAN had its own NIC (the `FW_DEV_*` overrides).
    The `eth0.10`-`eth0.40` sub-interfaces that `configure.sh` creates in the real topology are therefore untested here.
 3. **Open vSwitch ran in the userspace datapath** (`netdev`). The kernel datapath is untested.
-4. **MariaDB, phpMyAdmin and daloRADIUS from `compose/` were not started** (Docker Hub rate limits in the sandbox). The compose file is
-   syntactically valid. The SQL schema and seed scripts were tested on a MariaDB container built from the Ubuntu archive. daloRADIUS was never run.
+4. **daloRADIUS was never run.** `lirantal/daloradius` is not available on Docker Hub (pulling it is denied), so the optional `--daloradius` profile builds the
+   image from the official repository, pinned to a commit. That build is Debian-based and was not possible in the sandbox, and the database settings
+   passed to it follow the upstream `init.sh` but were not exercised. MariaDB 11.4 and phpMyAdmin 5.2 from `compose/` were started and checked
+   (see above). **A bug found by that run and fixed:** the official image runs `docker-entrypoint-initdb.d` hooks as the unprivileged `mysql` user, which cannot read
+   the mode-600 secret files, so the accounts and the test user were silently not created. They are now created by `compose/seed-users.sh`, which
+   `scripts/db-up.sh` runs through `docker exec` as root.
 5. **The Kali image was not built** (`http.kali.org` was not reachable). In the sandbox the Kali node ran the node image, so the Kali tools were not exercised.
 6. **WSL2 and Windows 11 were not tested.** In particular the 802.1Q and Open vSwitch kernel support of the WSL2 kernel is unknown;
    `scripts/check-prereqs.sh` reports it.
 7. **The AI assistant** (`ai-agent/`) was tested at the script and API level (Open Terminal setup, key permissions, authentication, `pwd`,
-   `whoami`, `os-release` through the API). No language model was connected, so how well a particular Ollama model follows the instructions is untested.
+   `whoami`, `os-release` through the API), and `ai-agent/scripts/demo-lab.sh` ran seven read-only commands through the API against the running lab.
+   No language model was connected, so how well a particular Ollama model follows the instructions is untested. The Open WebUI image could not be
+   pulled in the sandbox (its registry's blob host was not reachable), so `start-open-webui.sh` and the Open WebUI side of the Open Terminal connection were not run.
 8. The lab was not tested with more than one client per VLAN, with IPv6, or under load.
 
 ## Known limitations

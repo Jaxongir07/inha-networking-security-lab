@@ -25,7 +25,8 @@ services:
       - "${DB_BIND:-172.17.0.1}:3306:3306"
     volumes:
       - db-data:/var/lib/mysql
-      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ./initdb:/docker-entrypoint-initdb.d:ro   # schema only (runs once, as the mysql user)
+      - ./seed-users.sh:/seed-users.sh:ro         # accounts + test user; scripts/db-up.sh runs it as root
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -46,7 +47,11 @@ services:
 
   daloradius:
     profiles: ["daloradius"]
-    image: lirantal/daloradius:latest
+    # There is no prebuilt daloRADIUS image on Docker Hub (the upstream project builds it itself), so it is
+    # built from the official repository, pinned to a commit. UNTESTED in this lab: see docs/VERIFICATION.md.
+    build:
+      context: https://github.com/lirantal/daloradius.git#${DALORADIUS_REF:-5227e98a365964384c968e583a4b644d873cbdbc}
+    image: ns-lab/daloradius:local
     container_name: kathara-daloradius
     restart: unless-stopped
     depends_on:
@@ -57,10 +62,11 @@ services:
       MYSQL_PORT: "3306"
       MYSQL_DATABASE: radius
       MYSQL_USER: radadmin
-      MYSQL_PASSWORD_FILE: /run/secrets/db_admin_password
     secrets: [db_admin_password]
+    # The image reads MYSQL_PASSWORD from the environment only; take it from the secret file (root can read it).
+    entrypoint: ["/bin/sh", "-c", "MYSQL_PASSWORD=$$(cat /run/secrets/db_admin_password) && export MYSQL_PASSWORD && exec /bin/bash /var/www/daloradius/init.sh"]
     ports:
-      - "127.0.0.1:8084:80"
+      - "127.0.0.1:8084:8000"   # operator interface
 
 volumes:
   db-data:

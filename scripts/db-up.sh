@@ -17,8 +17,14 @@ profiles=()
 
 docker compose "${profiles[@]}" up -d
 echo "waiting for MariaDB ..."
+healthy=no
 for _ in $(seq 1 60); do
-    [ "$(docker inspect -f '{{.State.Health.Status}}' kathara-radius-db 2>/dev/null)" = healthy ] && break
+    if [ "$(docker inspect -f '{{.State.Health.Status}}' kathara-radius-db 2>/dev/null)" = healthy ]; then healthy=yes; break; fi
     sleep 2
 done
+[ "$healthy" = yes ] || { echo "MariaDB did not become healthy; see: docker logs kathara-radius-db" >&2; exit 1; }
+
+# Accounts and the test user are created as root through `docker exec`: the image's init hooks run as the
+# unprivileged "mysql" user, which cannot read the secret files (mode 600). Idempotent.
+"$ROOT/scripts/db-seed-user.sh"
 docker compose ps

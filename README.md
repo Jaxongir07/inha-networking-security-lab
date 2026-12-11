@@ -154,7 +154,7 @@ ai-agent/scripts/demo-lab.sh     # real read-only lab inspection executed throug
 The lab was built and tested in a sandbox (Kathara 3.9, Docker 29, Open vSwitch 3.7.1, Suricata 8.0, FreeRADIUS 3.2, OpenWrt 25.12,
 Technitium 15.6, OpenSSL 3.5). The details, including what could **not** be tested there, are in
 [`docs/VERIFICATION.md`](docs/VERIFICATION.md). The most important gaps: the node image was tested on an Ubuntu 26.04 base, not on Debian 13;
-the Kali image and the official MariaDB/phpMyAdmin/daloRADIUS containers were not run; and the sandbox kernel has no 802.1Q, so the
+the Kali image and the optional daloRADIUS build were not run; and the sandbox kernel has no 802.1Q, so the
 VLAN-tagged trunk was not exercised on the real OpenWrt node. Read that file before relying on any of these.
 
 ## Repository layout

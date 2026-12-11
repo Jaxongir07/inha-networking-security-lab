@@ -75,7 +75,9 @@ The script verifies with `ovs-appctl dpif/show` that the bridge really came up, 
   `freeradius -f`, restarting it if it exits. A database started later than the lab therefore still works.
 
 `compose/` runs MariaDB (published on `172.17.0.1:3306` only), phpMyAdmin (`127.0.0.1:8083`) and optionally daloRADIUS (`127.0.0.1:8084`).
-`compose/initdb/` creates the FreeRADIUS schema and the accounts from the secret files (idempotent) and seeds the test user.
+`compose/initdb/` creates the FreeRADIUS schema on the first start. `compose/seed-users.sh` creates the accounts from the secret files and seeds the
+test user (idempotent); `scripts/db-up.sh` runs it with `docker exec` as root, because the image's own init hooks run as the unprivileged `mysql` user
+and cannot read the mode-600 secret files. daloRADIUS (optional, `--daloradius`) is built from the upstream repository and is untested here.
 
 ## 4. Router and firewall: OpenWrt
 
