@@ -1,0 +1,5 @@
+#!/bin/bash
+# Server-network host on VLAN 10, gateway = OpenWrt router.
+ip link set eth0 up
+ip addr add 10.34.10.10/24 dev eth0
+ip route replace default via 10.34.10.1

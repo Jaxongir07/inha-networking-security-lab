@@ -1,0 +1,6 @@
+# Copy to wireguard-client.conf and fill in your own keys (never commit the real file).
+[Interface]
+PrivateKey = <your-private-key>
+
+[Peer]
+PublicKey = <peer-public-key>

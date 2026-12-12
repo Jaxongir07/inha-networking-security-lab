@@ -1,7 +1,11 @@
 #!/bin/bash
-# usermachine: user endpoint (VLAN20)
-. /shared/lab.env
+# User machine in VLAN 20, gateway = OpenWrt (10.34.20.1)
 ip link set eth0 up
-ip addr replace "$IP_USER/24" dev eth0
-ip route replace default via "$GW_USR"
-printf 'search %s\nnameserver %s\n' "$LAB_DOMAIN" "$IP_DNS" > /etc/resolv.conf
+ip addr replace 10.34.20.2/24 dev eth0
+ip route replace default via 10.34.20.1
+
+# local Technitium DNS
+echo "nameserver 10.34.10.53" > /etc/resolv.conf
+
+# fallback until the A record webserver.kathara.lab exists in Technitium
+grep -q 'webserver.kathara.lab' /etc/hosts || echo "10.34.10.2 webserver.kathara.lab" >> /etc/hosts

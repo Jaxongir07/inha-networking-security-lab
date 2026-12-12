@@ -1,8 +1,51 @@
 #!/bin/bash
-# webserver: nginx on VLAN10 (HTTP + HTTPS), address 10.34.10.2
-. /shared/lab.env
+set -e
+
+ip link set lo up
 ip link set eth0 up
-ip addr replace "$IP_WEB/24" dev eth0
-ip route replace default via "$GW_SRV"
-printf 'search %s\nnameserver %s\n' "$LAB_DOMAIN" "$IP_DNS" > /etc/resolv.conf
-/shared/web/render.sh
+ip addr replace 10.34.10.2/24 dev eth0
+ip route replace default via 10.34.10.1
+
+# --- PQC (X25519MLKEM768) HTTPS with nginx, RSA-3072 / SHA-384 certificate
+mkdir -p /etc/nginx/certs
+if [ ! -f /etc/nginx/certs/server.key ]; then
+    openssl req -x509 -newkey rsa:3072 \
+        -nodes \
+        -keyout /etc/nginx/certs/server.key \
+        -out /etc/nginx/certs/server.crt \
+        -days 365 \
+        -sha384 \
+        -subj "/CN=webserver.kathara.lab" \
+        -addext "subjectAltName=DNS:webserver.kathara.lab,IP:10.34.10.2"
+fi
+chmod 600 /etc/nginx/certs/server.key
+cp /etc/nginx/certs/server.crt /shared/webserver-pqc.crt
+
+cat > /etc/nginx/conf.d/pqc.conf <<'EOF'
+server {
+    listen 443 ssl;
+
+    server_name webserver.kathara.lab;
+
+    ssl_certificate /etc/nginx/certs/server.crt;
+    ssl_certificate_key /etc/nginx/certs/server.key;
+
+    ssl_protocols TLSv1.3;
+
+    ssl_ecdh_curve X25519MLKEM768;
+
+    ssl_conf_command Ciphersuites TLS_AES_256_GCM_SHA384;
+
+    location / {
+        default_type text/plain;
+        return 200 "Quantum-Resistant HTTPS";
+    }
+}
+EOF
+
+nginx -t
+if pgrep -x nginx >/dev/null 2>&1; then
+    nginx -s reload
+else
+    nginx
+fi

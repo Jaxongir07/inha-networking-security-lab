@@ -1,4 +1,117 @@
 #!/bin/bash
-# suricata: transparent inline IPS between the switch trunk (eth0) and the firewall (eth1).
-# Both interfaces carry the tagged VLAN10/20/30/40 trunk and have no IP address.
-/shared/suricata/init.sh
+
+echo "Configuring Suricata Inline IPS..."
+
+# ------------------------------------------------------------
+# Interfaces
+# eth0 = OVS side
+# eth1 = OpenWrt side
+# eth2 = EveBox management network
+# ------------------------------------------------------------
+
+ip link set eth0 up
+ip link set eth1 up
+
+ip addr flush dev eth0
+ip addr flush dev eth1
+
+ip link set eth0 promisc on
+ip link set eth1 promisc on
+
+ip link set eth0 mtu 1500
+ip link set eth1 mtu 1500
+
+ip link set eth2 up
+ip addr replace 192.168.50.1/24 dev eth2
+
+
+# ------------------------------------------------------------
+# Configure AF_PACKET Inline IPS
+# ------------------------------------------------------------
+
+sed -i '661,854c\
+af-packet:\
+  - interface: eth0\
+    threads: 1\
+    cluster-id: 98\
+    cluster-type: cluster_flow\
+    defrag: no\
+    copy-mode: ips\
+    copy-iface: eth1\
+    buffer-size: 64535\
+\
+  - interface: eth1\
+    threads: 1\
+    cluster-id: 97\
+    cluster-type: cluster_flow\
+    defrag: no\
+    copy-mode: ips\
+    copy-iface: eth0\
+    buffer-size: 64535\
+\
+' /etc/suricata/suricata.yaml
+
+# Force stream engine into inline mode
+sed -i 's/inline: auto/inline: yes/' /etc/suricata/suricata.yaml
+
+
+# ------------------------------------------------------------
+# Configure local rules
+# ------------------------------------------------------------
+
+sed -i 's|default-rule-path: /var/lib/suricata/rules|default-rule-path: /etc/suricata/rules|' \
+    /etc/suricata/suricata.yaml
+
+sed -i 's|- suricata.rules|- local.rules|' \
+    /etc/suricata/suricata.yaml
+
+
+# ------------------------------------------------------------
+# Suricata logs
+# ------------------------------------------------------------
+
+mkdir -p /var/log/suricata
+
+
+# ------------------------------------------------------------
+# Validate configuration
+# ------------------------------------------------------------
+
+echo "Testing Suricata configuration..."
+
+suricata -T -c /etc/suricata/suricata.yaml
+
+if [ $? -ne 0 ]; then
+    echo "ERROR: Suricata configuration test failed."
+    exit 1
+fi
+
+
+# ------------------------------------------------------------
+# Start Inline IPS
+# ------------------------------------------------------------
+
+echo "Starting Suricata Inline IPS..."
+
+suricata \
+    -c /etc/suricata/suricata.yaml \
+    --af-packet=eth0 \
+    --af-packet=eth1 \
+    -D
+
+sleep 3
+
+
+# ------------------------------------------------------------
+# Start EveBox Agent
+# ------------------------------------------------------------
+
+evebox agent \
+    --server http://192.168.50.2:5636 \
+    /var/log/suricata/eve.json \
+    > /var/log/evebox-agent.log 2>&1 &
+
+echo "Suricata Inline IPS started."
+echo " eth0 <-> eth1 : AF_PACKET Inline IPS"
+echo " eth2          : 192.168.50.1"
+echo " EveBox        : 192.168.50.2:5636"

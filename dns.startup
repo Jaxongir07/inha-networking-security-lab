@@ -1,9 +1,24 @@
 #!/bin/bash
-# dns: Technitium DNS Server on VLAN10, address 10.34.10.53, zone kathara.lab.
-# The server itself starts with the container (image entrypoint); this script
-# gives it its address and then loads zone and settings through the HTTP API.
-. /shared/lab.env
+
+# Configure network interface
 ip link set eth0 up
-ip addr replace "$IP_DNS/24" dev eth0
-ip route replace default via "$GW_SRV"
-/shared/dns/setup-zone.sh
+
+ip addr add 10.34.10.53/24 dev eth0
+
+ip route replace default via 10.34.10.1
+
+# Create configuration directory
+mkdir -p /etc/dns
+
+# Set DNS server hostname
+export DNS_SERVER_DOMAIN=dns.kathara.lab
+
+# Start Technitium DNS Server
+cd /opt/technitium/dns
+
+nohup /usr/bin/dotnet \
+    /opt/technitium/dns/DnsServerApp.dll \
+    /etc/dns \
+    > /var/log/technitium.log 2>&1 &
+
+echo "nameserver 10.34.10.53" > /etc/resolv.conf

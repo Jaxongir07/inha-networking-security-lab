@@ -1,3 +1,61 @@
 #!/bin/bash
-# radius: FreeRADIUS with SQL backend (MariaDB on the Docker host).
-/shared/radius/init.sh
+set -e
+
+# Configure network interface
+ip link set lo up
+ip link set eth0 up
+ip addr replace 10.34.50.2/24 dev eth0
+
+CONF=/etc/freeradius/3.0
+PERSIST=/shared/radius-sql
+
+# Check FreeRADIUS configuration
+if [ ! -f "$CONF/clients.conf" ]; then
+    echo "ERROR: FreeRADIUS configuration missing"
+    exit 1
+fi
+
+# Configure RADIUS client
+if ! grep -q 'client kathara_ovs_nac {' "$CONF/clients.conf"; then
+cat >> "$CONF/clients.conf" <<'EOF'
+
+client kathara_ovs_nac {
+    ipaddr = 10.34.50.1
+    secret = ReplaceWithStrongLabSecret2026
+    shortname = kathara-nac
+}
+EOF
+fi
+
+# Check persistent SQL configuration
+if [ ! -f "$PERSIST/sql" ]; then
+    echo "ERROR: Persistent SQL configuration missing"
+    exit 1
+fi
+
+# Restore SQL configuration
+cp "$PERSIST/sql" "$CONF/mods-available/sql"
+
+# Set SQL configuration permissions
+chown root:freerad "$CONF/mods-available/sql"
+chmod 640 "$CONF/mods-available/sql"
+
+# Enable SQL module
+ln -sfn ../mods-available/sql "$CONF/mods-enabled/sql"
+
+# Disable local file-based credential retrieval
+for SITE in default inner-tunnel; do
+    sed -i -E \
+        's/^([[:space:]]*)files[[:space:]]*$/\1# files/' \
+        "$CONF/sites-enabled/$SITE"
+done
+
+# Remove previously configured local student credentials
+sed -i '/^nacstudent Cleartext-Password/d' \
+    "$CONF/mods-config/files/authorize"
+
+# Validate FreeRADIUS configuration
+freeradius -XC
+
+# Start FreeRADIUS
+freeradius -f >/tmp/freeradius-nac.log 2>&1 &

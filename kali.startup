@@ -1,7 +1,0 @@
-#!/bin/bash
-# kali: Kali security-testing endpoint (VLAN30). Test only the lab's own systems.
-. /shared/lab.env
-ip link set eth0 up
-ip addr replace "$IP_KALI/24" dev eth0
-ip route replace default via "$GW_SEC"
-printf 'search %s\nnameserver %s\n' "$LAB_DOMAIN" "$IP_DNS" > /etc/resolv.conf

@@ -1,0 +1,4 @@
+#!/bin/sh
+# procd/ubus/netifd are already PID 1 in this OpenWrt device.
+# Run the routing/firewall autostart and log its output.
+/bin/ash /shared/firewall-autostart.sh > /tmp/firewall.log 2>&1

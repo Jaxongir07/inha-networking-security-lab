@@ -1,6 +1,16 @@
-# Generated secrets, private keys and runtime logs must never be committed.
-shared/secrets/
-shared/pki/
-shared/logs/
+# Secrets and generated material: never commit
+shared/radius-sql/sql
+shared/radius-sql.pass
+shared/wireguard-client.conf
+shared/eaptls/
+shared/cnsa2/captures/
+shared/*.crt
+shared/*.key
 compose/.env
+.env
+*.key
+*.pem
+*.pcap
+*.bak*
+__pycache__/
 *.log

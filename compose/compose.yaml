@@ -1,0 +1,88 @@
+name: kathara-radius-management
+
+services:
+  radius-mariadb:
+    image: mariadb:11.8
+    container_name: kathara-radius-mariadb
+    restart: unless-stopped
+
+    ports:
+      - "172.17.0.1:3306:3306"
+
+    environment:
+      MYSQL_DATABASE: radius
+      MYSQL_USER: radius
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: ${TZ}
+
+    volumes:
+      - radius_db:/var/lib/mysql
+
+    networks:
+      - radius_management
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+
+  radius-daloradius:
+    build:
+      context: ./daloradius-src
+      dockerfile: Dockerfile
+
+    image: local/kathara-daloradius-web:latest
+    container_name: kathara-radius-daloradius
+    restart: unless-stopped
+
+    depends_on:
+      radius-mariadb:
+        condition: service_healthy
+
+    environment:
+      MYSQL_HOST: radius-mariadb
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: radius
+      MYSQL_USER: radius
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: ${TZ}
+
+    ports:
+      - "127.0.0.1:8095:8000"
+      - "127.0.0.1:8097:80"
+
+    volumes:
+      - daloradius_data:/data
+
+    networks:
+      - radius_management
+
+  radius-phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: kathara-radius-phpmyadmin
+    restart: unless-stopped
+
+    depends_on:
+      radius-mariadb:
+        condition: service_healthy
+
+    environment:
+      PMA_HOST: radius-mariadb
+      PMA_PORT: "3306"
+
+    ports:
+      - "127.0.0.1:8096:80"
+
+    networks:
+      - radius_management
+
+volumes:
+  radius_db:
+  daloradius_data:
+
+networks:
+  radius_management:
+    driver: bridge
